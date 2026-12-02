@@ -4,6 +4,7 @@ import { getDashboard } from './api/dashboard';
 import MetricCard from './components/dashboard/MetricCard';
 import UnresolvedRiskList from './components/dashboard/RecentAlerts';
 import RiskDetailCard from './components/dashboard/RiskDetailCard';
+import ManagerAssignmentModal from './components/risks/ManagerAssignmentModal';
 
 const Factory3DView = lazy(() => import('./components/dashboard/Factory3DView'));
 const FACTORY_MODEL_URL = `${import.meta.env.BASE_URL}models/factory_large.glb`;
@@ -24,6 +25,7 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [assignmentRisk, setAssignmentRisk] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,6 +82,11 @@ export default function DashboardPage() {
 
   return (
     <div className="dashboard-content flex flex-col gap-3">
+      {assignmentRisk && <ManagerAssignmentModal riskId={assignmentRisk.id} onClose={() => setAssignmentRisk(null)} onAssigned={manager => {
+        setDashboard(current => ({ ...current, unresolvedRisks: current.unresolvedRisks.map(risk => String(risk.id) === String(assignmentRisk.id) ? { ...risk, assignee: manager.name } : risk) }));
+        setSelectedRisk(current => current && String(current.id) === String(assignmentRisk.id) ? { ...current, assignee: manager.name } : current);
+        setAssignmentRisk(null);
+      }} />}
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="위험 현황 요약">
         {dashboard.metrics.map(metric => <MetricCard key={metric.id} metric={metric} />)}
       </section>
@@ -102,7 +109,7 @@ export default function DashboardPage() {
         </section>
 
         <aside className="flex min-h-0 flex-col gap-3">
-          <RiskDetailCard risk={selectedRisk} />
+          <RiskDetailCard risk={selectedRisk} onAssign={() => setAssignmentRisk(selectedRisk)} />
           <UnresolvedRiskList
             risks={dashboard.unresolvedRisks}
             selectedRiskId={selectedRisk?.id}

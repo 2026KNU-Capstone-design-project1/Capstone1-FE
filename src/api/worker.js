@@ -57,3 +57,10 @@ export async function getWorkerHome(options = {}) {
     userName: typeof response.userName === 'string' ? response.userName.trim() : '',
   };
 }
+
+export function updateRiskStatus(riskId, status) {
+  return authorizedRequest(`/api/risks/${encodeURIComponent(riskId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+}

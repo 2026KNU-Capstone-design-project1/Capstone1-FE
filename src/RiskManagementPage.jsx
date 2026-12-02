@@ -302,6 +302,10 @@ export default function RiskManagementPage() {
           detailError={riskDetailError}
           isDetailLoading={isRiskDetailLoading}
           onClose={closeRisk}
+          onAssigned={(riskId, manager) => {
+            setRiskDetail(current => current && String(current.id) === String(riskId) ? { ...current, assignee: manager.name } : current);
+            setRiskItems(current => current.map(item => String(item.id) === String(riskId) ? { ...item, assignee: manager.name } : item));
+          }}
         />
       )}
     </section>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { getRisk } from './api/risks';
+import { updateRiskStatus } from './api/worker';
 import AppIcon from './components/AppIcon';
 import { formatIsoDateTimeSeconds } from './utils/dateTime';
 
@@ -47,9 +48,12 @@ function BackToActionsLink() {
 export default function WorkerRiskDetailPage() {
   const { riskId = '' } = useParams();
   const [risk, setRisk] = useState(null);
-  const [status, setStatus] = useState('미처리');
+  const [currentStatus, setCurrentStatus] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState('');
   const [memo, setMemo] = useState('');
   const [saved, setSaved] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [imageFailed, setImageFailed] = useState(false);
@@ -63,7 +67,10 @@ export default function WorkerRiskDetailPage() {
       try {
         const nextRisk = await getRisk(apiRiskId, { signal: controller.signal });
         setRisk(nextRisk);
-        setStatus(statusLabels[nextRisk.rawStatus] ?? nextRisk.status ?? '미처리');
+        setCurrentStatus(nextRisk.rawStatus ?? '');
+        setSelectedStatus(nextRisk.rawStatus ?? '');
+        setSaved(false);
+        setSaveError('');
         setImageFailed(false);
         setError('');
       } catch (requestError) {
@@ -80,9 +87,20 @@ export default function WorkerRiskDetailPage() {
     return () => controller.abort();
   }, [riskId]);
 
-  function saveAction() {
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 2200);
+  async function saveAction() {
+    if (isSaving || !selectedStatus || selectedStatus === currentStatus) return;
+    setIsSaving(true);
+    setSaveError('');
+    setSaved(false);
+    try {
+      await updateRiskStatus(risk.id, selectedStatus);
+      setCurrentStatus(selectedStatus);
+      setSaved(true);
+    } catch (requestError) {
+      setSaveError(requestError.message || '조치 상태를 저장하지 못했습니다.');
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   if (isLoading) {
@@ -153,7 +171,7 @@ export default function WorkerRiskDetailPage() {
           <dt className="font-semibold text-[#89939a]">감지 시각</dt>
           <dd className="font-semibold">{formatIsoDateTimeSeconds(risk.detectedAt)}</dd>
           <dt className="font-semibold text-[#89939a]">현재 상태</dt>
-          <dd className="font-semibold text-app-accent">{status}</dd>
+          <dd className="font-semibold text-app-accent">{statusLabels[currentStatus] ?? currentStatus ?? '-'}</dd>
         </dl>
 
         <div className="mt-6 rounded-2xl bg-[#f5f7f8] p-4">
@@ -165,14 +183,17 @@ export default function WorkerRiskDetailPage() {
       <section className="mt-5 rounded-[26px] bg-white p-5" aria-labelledby="action-update-title">
         <h2 id="action-update-title" className="text-[18px] font-black">조치 상태 업데이트</h2>
         <div className="mt-4 grid grid-cols-3 gap-2">
-          {['미처리', '처리 중', '완료'].map(item => (
-            <button key={item} className={`rounded-xl py-3 text-[13px] font-bold ${status === item ? 'bg-[#172630] text-white' : 'bg-[#f1f4f5] text-[#66737c]'}`} type="button" onClick={() => setStatus(item)}>{item}</button>
+          {Object.entries(statusLabels).map(([value, label]) => (
+            <button key={value} className={`rounded-xl py-3 text-[13px] font-bold ${selectedStatus === value ? 'bg-[#172630] text-white' : 'bg-[#f1f4f5] text-[#66737c]'}`} type="button" disabled={isSaving} aria-pressed={selectedStatus === value} onClick={() => { setSelectedStatus(value); setSaved(false); setSaveError(''); }}>{label}</button>
           ))}
         </div>
         <label className="mt-5 block text-[13px] font-bold" htmlFor="worker-action-note">조치 메모</label>
         <textarea id="worker-action-note" className="mt-2 min-h-28 w-full resize-none rounded-2xl border border-[#dfe5e8] bg-[#f8fafb] p-4 text-[14px] outline-none focus:border-app-accent" placeholder="현장 조치 내용을 입력해 주세요." value={memo} onChange={event => setMemo(event.target.value)} />
+        
+        {saveError && <p className="mt-3 text-[13px] text-red-600" role="alert">{saveError}</p>}
+        {saved && <p className="mt-3 text-[13px] text-[#5f6c75]" role="status">조치 상태가 저장되었습니다.</p>}
         <div className="mt-3 grid">
-          <button className="rounded-2xl bg-app-accent py-3.5 text-[14px] font-extrabold text-white" type="button" onClick={saveAction}>{saved ? '저장되었습니다' : '변경 내용 저장'}</button>
+          <button className="rounded-2xl bg-app-accent py-3.5 text-[14px] font-extrabold text-white disabled:cursor-not-allowed disabled:bg-[#c5cdd1]" type="button" onClick={saveAction} disabled={isSaving || !selectedStatus || selectedStatus === currentStatus}>{isSaving ? '저장 중...' : '변경 내용 저장'}</button>
         </div>
       </section>
     </article>

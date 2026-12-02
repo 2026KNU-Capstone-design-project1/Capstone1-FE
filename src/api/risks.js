@@ -84,3 +84,16 @@ export async function getRisk(riskId, options = {}) {
 
   return toRiskItem(risk);
 }
+
+export async function getManagers(options = {}) {
+  const response = await authorizedRequest('/api/managers', options);
+  if (!Array.isArray(response)) throw new Error('담당자 목록 응답 형식이 올바르지 않습니다.');
+  return response;
+}
+
+export function assignRiskManager(riskId, userId) {
+  return authorizedRequest(`/api/risks/${encodeURIComponent(riskId)}/manager`, {
+    method: 'PATCH',
+    body: JSON.stringify({ userId }),
+  });
+}

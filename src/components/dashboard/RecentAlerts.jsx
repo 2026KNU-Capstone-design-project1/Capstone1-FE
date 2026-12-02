@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 const SEVERITY_STYLES = {
   HIGH: 'border-app-high-border bg-app-high-bg text-app-high-text',
@@ -14,6 +15,7 @@ const STATUS_LABELS = {
 export default function UnresolvedRiskList({ risks, selectedRiskId, onSelect }) {
   const [statusFilter, setStatusFilter] = useState('OPEN');
   const filteredRisks = risks.filter(risk => risk.status === statusFilter);
+  const visibleRisks = filteredRisks.slice(0, 4);
 
   function changeStatusFilter(status) {
     setStatusFilter(status);
@@ -25,7 +27,7 @@ export default function UnresolvedRiskList({ risks, selectedRiskId, onSelect }) 
     <section className="flex min-h-0 flex-1 flex-col rounded-xl border border-app-border bg-app-panel p-3.5" aria-labelledby="risk-list-title">
       <div className="flex items-center justify-between gap-3 border-b border-app-border-soft pb-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h2 id="risk-list-title" className="shrink-0 text-[20px] font-bold">위험 목록</h2>
+          <h2 id="risk-list-title" className="shrink-0 text-[20px] font-bold"><Link to="/risks" className="hover:text-app-accent focus-visible:outline-2 focus-visible:outline-app-accent">위험 목록</Link></h2>
           <div className="flex items-center rounded-lg border border-app-border bg-app-control p-0.5" aria-label="위험 처리 상태 필터">
             {[
               ['OPEN', '미처리'],
@@ -47,7 +49,7 @@ export default function UnresolvedRiskList({ risks, selectedRiskId, onSelect }) 
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-        {filteredRisks.map(risk => {
+        {visibleRisks.map(risk => {
           const severity = String(risk.severity ?? '').toUpperCase();
           const selected = selectedRiskId === risk.id;
           const location = [risk.area, risk.facility].filter(Boolean).join(' · ') || '위치 정보 없음';

@@ -22,7 +22,7 @@ function RiskImage({ risk }) {
   );
 }
 
-export default function RiskDetailCard({ risk }) {
+export default function RiskDetailCard({ risk, onAssign }) {
   if (!risk) {
     return (
       <section className="rounded-xl border border-app-border bg-app-panel p-3.5" aria-labelledby="risk-detail-title">
@@ -84,7 +84,7 @@ export default function RiskDetailCard({ risk }) {
           <AppIcon name="play" className="h-4.5 w-4.5" />
           영상 보기
         </button>
-        <button className="flex h-11 items-center justify-center gap-2 rounded-lg bg-app-accent text-[13px] font-bold text-app-accent-text transition-colors hover:brightness-110" type="button">
+        <button className="flex h-11 items-center justify-center gap-2 rounded-lg bg-app-accent text-[13px] font-bold text-app-accent-text transition-colors hover:brightness-110" type="button" onClick={onAssign}>
           <AppIcon name="user" className="h-4.5 w-4.5" />
           담당자 지정
         </button>

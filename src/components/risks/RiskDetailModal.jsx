@@ -4,6 +4,7 @@ import riskDetailImage from '../../assets/construction-site-pipe.jpg';
 import { dashboardMock } from '../../data/dashboardMock';
 import { formatDateTime } from '../../utils/dateTime';
 import AppIcon from '../AppIcon';
+import ManagerAssignmentModal from './ManagerAssignmentModal';
 
 const severityTone = {
   HIGH: 'text-app-danger',
@@ -54,7 +55,7 @@ function getBoundingBoxStyle(bbox) {
   };
 }
 
-export default function RiskDetailModal({ risk, detailError = '', isDetailLoading = false, onClose }) {
+export default function RiskDetailModal({ risk, detailError = '', isDetailLoading = false, onClose, onAssigned }) {
   const closeButtonRef = useRef(null);
   const statusControlRef = useRef(null);
   const [loadedImageSource, setLoadedImageSource] = useState('');
@@ -62,6 +63,7 @@ export default function RiskDetailModal({ risk, detailError = '', isDetailLoadin
   const [currentStatus, setCurrentStatus] = useState(risk.status);
   const [pendingStatus, setPendingStatus] = useState(risk.status);
   const [statusMenuOpen, setStatusMenuOpen] = useState(false);
+  const [assignmentOpen, setAssignmentOpen] = useState(false);
   const history = useMemo(
     () => risk.history?.length ? risk.history : makeFallbackHistory(risk),
     [risk],
@@ -221,7 +223,7 @@ export default function RiskDetailModal({ risk, detailError = '', isDetailLoadin
           </section>
 
           <footer className="mt-5 flex justify-end gap-3">
-            <button className="h-11 rounded-lg border border-[#829ba9] px-6 text-[14px] font-medium transition-colors hover:bg-app-hover" type="button">담당자 지정</button>
+            <button className="h-11 rounded-lg border border-[#829ba9] px-6 text-[14px] font-medium transition-colors hover:bg-app-hover disabled:opacity-50" type="button" disabled={isDetailLoading} onClick={() => setAssignmentOpen(true)}>담당자 지정</button>
             <div ref={statusControlRef} className="relative w-[141px]">
               {statusMenuOpen && (
                 <div className="absolute right-0 bottom-[calc(100%+8px)] z-10 w-full overflow-hidden rounded-lg border border-app-border-strong bg-app-panel p-1 shadow-2xl" role="listbox" aria-label="처리 상태 선택">
@@ -253,6 +255,7 @@ export default function RiskDetailModal({ risk, detailError = '', isDetailLoadin
           </footer>
         </div>
       </section>
+      {assignmentOpen && <ManagerAssignmentModal riskId={risk.id} onClose={() => setAssignmentOpen(false)} onAssigned={manager => { onAssigned(risk.id, manager); setAssignmentOpen(false); }} />}
     </div>,
     document.body,
   );

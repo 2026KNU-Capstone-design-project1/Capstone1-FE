@@ -1,14 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import AppIcon from './components/AppIcon';
 import { FailureIcon, FilterSelect, FolderIcon, UploadIcon } from './VideoManagementPage';
-import alertNoPpeImage from './assets/alert-no-ppe.png';
-import alertSpillImage from './assets/alert-spill.png';
-import riskDetailImage from './assets/risk-detail.png';
-import { videoFoldersMock } from './data/videoFoldersMock';
-import { getVideoItems } from './data/videoItemsMock';
-
-const thumbnails = [riskDetailImage, alertNoPpeImage, alertSpillImage];
+import { getFolderVideos, getVideo } from './api/video';
 
 const analysisLabels = {
   complete: '분석 완료',
@@ -23,6 +17,7 @@ const analysisTones = {
 };
 
 function formatDuration(totalSeconds) {
+  if (totalSeconds == null || !Number.isFinite(totalSeconds)) return '시간 미상';
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
@@ -37,19 +32,19 @@ function PlayIcon() {
   );
 }
 
-function VideoCard({ video }) {
+function VideoCard({ video, onPlay }) {
   const hasRisk = video.riskIssueCount > 0;
 
   return (
     <article className="overflow-hidden rounded-xl border border-app-border bg-app-surface transition-colors hover:border-app-border-hover">
       <div className="relative h-[118px] overflow-hidden bg-[#102733]">
-        <img
+        {video.thumbnailUrl && <img
           className="h-full w-full object-cover opacity-75 transition-transform duration-300 hover:scale-[1.03]"
-          src={thumbnails[video.thumbnailIndex]}
+          src={video.thumbnailUrl}
           alt=""
-        />
+        />}
         <div className="absolute inset-0 bg-gradient-to-t from-[#03121c]/55 via-transparent to-black/10" />
-        <button className="absolute top-1/2 left-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-[#10222d]/65 text-white transition-colors hover:bg-app-accent hover:text-[#071823]" type="button" aria-label={`${video.fileName} 재생`}>
+        <button className="absolute top-1/2 left-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/80 bg-[#10222d]/65 text-white transition-colors hover:bg-app-accent hover:text-[#071823]" type="button" aria-label={`${video.fileName} 재생`} onClick={onPlay}>
           <PlayIcon />
         </button>
         <button className="absolute top-2 right-2 grid h-7 w-8 place-items-center rounded-md bg-[#071823]/80 text-white" type="button" aria-label={`${video.fileName} 메뉴`}>
@@ -61,9 +56,9 @@ function VideoCard({ video }) {
       <div className="px-3.5 pt-2.5 pb-3">
         <h3 className="truncate text-[14px] font-bold text-app-text" title={video.fileName}>{video.fileName}</h3>
         <dl className="mt-2 grid grid-cols-[76px_1fr] gap-y-1 text-[12px]">
-          <dt className="text-app-muted">구역</dt><dd className="text-app-text-soft">{video.area}</dd>
-          <dt className="text-app-muted">촬영 시각</dt><dd className="text-app-text-soft">{video.recordedAt.replaceAll('-', '.')}</dd>
-          <dt className="text-app-muted">분석 상태</dt><dd className={analysisTones[video.analysisStatus]}>{analysisLabels[video.analysisStatus]}</dd>
+          <dt className="text-app-muted">구역</dt><dd className="text-app-text-soft">{video.area || '정보 없음'}</dd>
+          <dt className="text-app-muted">촬영 시각</dt><dd className="text-app-text-soft">{video.recordedAt?.replaceAll('-', '.') || '정보 없음'}</dd>
+          <dt className="text-app-muted">분석 상태</dt><dd className={analysisTones[video.analysisStatus] || 'text-app-text-soft'}>{analysisLabels[video.analysisStatus] || video.analysisStatus || video.status || '정보 없음'}</dd>
         </dl>
 
         <div className="mt-2.5 flex min-h-[35px] items-center border-t border-app-border-soft pt-2.5 text-[12px]">
@@ -90,15 +85,47 @@ function VideoCard({ video }) {
 
 export default function VideoFolderPage() {
   const { date } = useParams();
-  const folder = videoFoldersMock.find(item => item.date === date);
+  const [result, setResult] = useState({ key: null, items: [], error: '' });
+  const [refresh, setRefresh] = useState(0);
+  const requestKey = `${date}:${refresh}`;
+  const { items } = result;
+  const loading = result.key !== requestKey;
+  const error = loading ? '' : result.error;
+  const [selectedId, setSelectedId] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailError, setDetailError] = useState('');
   const [area, setArea] = useState('all');
   const [risk, setRisk] = useState('all');
   const [analysis, setAnalysis] = useState('all');
   const [sort, setSort] = useState('latest');
 
+  useEffect(() => {
+    const controller = new AbortController();
+    getFolderVideos(date, undefined, controller.signal).then(data => {
+      if (!Array.isArray(data)) throw new Error('영상 목록 응답 형식이 올바르지 않습니다.');
+      setResult({ key: requestKey, items: data, error: '' });
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult(previous => ({ ...previous, key: requestKey, error: error.message || '영상 목록을 불러오지 못했습니다.' }));
+    });
+    return () => controller.abort();
+  }, [date, requestKey]);
+
+  useEffect(() => {
+    if (selectedId == null) return undefined;
+    const controller = new AbortController();
+    getVideo(selectedId, controller.signal).then(data => {
+      if (!data || typeof data !== 'object') throw new Error('영상 상세 응답 형식이 올바르지 않습니다.');
+      setDetail(data);
+    }).catch(error => {
+      if (!controller.signal.aborted) setDetailError(error.message || '영상 정보를 불러오지 못했습니다.');
+    });
+    return () => controller.abort();
+  }, [selectedId]);
+
+  const areas = useMemo(() => [...new Set(items.map(video => video.area).filter(Boolean))].sort(), [items]);
+
   const videos = useMemo(() => {
-    if (!folder) return [];
-    return getVideoItems(folder.date)
+    return items
       .filter(video => area === 'all' || video.area === area)
       .filter(video => {
         if (risk === 'unresolved') return video.unresolvedRiskCount > 0;
@@ -106,10 +133,8 @@ export default function VideoFolderPage() {
         return true;
       })
       .filter(video => analysis === 'all' || video.analysisStatus === analysis)
-      .sort((a, b) => sort === 'latest' ? b.recordedAt.localeCompare(a.recordedAt) : a.recordedAt.localeCompare(b.recordedAt));
-  }, [analysis, area, folder, risk, sort]);
-
-  if (!folder) return <Navigate to="/videos" replace />;
+      .sort((a, b) => sort === 'latest' ? (b.uploadedAt || '').localeCompare(a.uploadedAt || '') : (a.uploadedAt || '').localeCompare(b.uploadedAt || ''));
+  }, [analysis, area, items, risk, sort]);
 
   return (
     <section className="flex h-[calc(100dvh-125px)] min-h-[540px] flex-col overflow-hidden" aria-labelledby="video-folder-title">
@@ -129,23 +154,21 @@ export default function VideoFolderPage() {
         <nav className="mt-1 flex items-center gap-1.5 text-[13px]" aria-label="영상 폴더 경로">
           <Link className="text-app-text-soft transition-colors hover:text-app-accent" to="/videos">영상</Link>
           <AppIcon name="chevronRight" className="h-4 w-4 text-app-muted" />
-          <span className="font-semibold text-app-text">{folder.date.replaceAll('-', '.')}</span>
+          <span className="font-semibold text-app-text">{date.replaceAll('-', '.')}</span>
         </nav>
 
         <div className="mt-3 flex min-h-[78px] items-center gap-5 rounded-xl border border-app-border bg-app-surface px-6">
           <FolderIcon className="h-11 w-11 shrink-0" />
           <div>
-            <h3 className="text-[19px] font-bold text-app-text">{folder.date.replaceAll('-', '.')}</h3>
-            <p className="mt-0.5 text-[13px] text-app-text-soft">영상 {folder.videoCount}개 <span className="mx-1 text-app-muted">·</span> 분석 완료 {folder.analyzedCount}/{folder.videoCount}</p>
+            <h3 className="text-[19px] font-bold text-app-text">{date.replaceAll('-', '.')}</h3>
+            {!loading && !error && <p className="mt-0.5 text-[13px] text-app-text-soft">영상 {items.length}개 <span className="mx-1 text-app-muted">·</span> 분석 완료 {items.filter(video => video.analysisStatus === 'complete').length}/{items.length}</p>}
           </div>
         </div>
 
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <FilterSelect label="구역" value={area} onChange={event => setArea(event.target.value)} icon="calendar">
             <option value="all">전체 구역</option>
-            <option value="A구역">A구역</option>
-            <option value="B구역">B구역</option>
-            <option value="C구역">C구역</option>
+            {areas.map(name => <option key={name} value={name}>{name}</option>)}
           </FilterSelect>
           <FilterSelect label="미해결 위험 여부" value={risk} onChange={event => setRisk(event.target.value)}>
             <option value="all">미해결 위험: 전체</option>
@@ -165,10 +188,10 @@ export default function VideoFolderPage() {
         </div>
       </div>
 
-      <div className="video-folder-scrollbar min-h-0 flex-1 overflow-y-auto pr-1" aria-label={`${folder.date} 영상 목록`}>
-        {videos.length > 0 ? (
+      <div className="video-folder-scrollbar min-h-0 flex-1 overflow-y-auto pr-1" aria-label={`${date} 영상 목록`}>
+        {loading ? <p className="py-8 text-center text-app-text-soft" role="status">영상 목록을 불러오고 있습니다.</p> : error ? <p className="py-8 text-center text-app-danger" role="alert">{error} <button type="button" className="underline" onClick={() => setRefresh(value => value + 1)}>다시 시도</button></p> : videos.length > 0 ? (
           <div className="grid grid-cols-1 gap-3 pb-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-            {videos.map(video => <VideoCard key={video.id} video={video} />)}
+            {videos.map(video => <VideoCard key={video.id} video={video} onPlay={() => { setDetail(null); setDetailError(''); setSelectedId(video.id); }} />)}
           </div>
         ) : (
           <div className="grid min-h-56 place-items-center rounded-xl border border-dashed border-app-border text-center">
@@ -179,6 +202,14 @@ export default function VideoFolderPage() {
           </div>
         )}
       </div>
+      {selectedId != null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={() => setSelectedId(null)}>
+          <div className="w-full max-w-3xl rounded-xl bg-app-surface p-5" role="dialog" aria-modal="true" aria-label="영상 재생" onClick={event => event.stopPropagation()}>
+            <div className="mb-4 flex items-center justify-between gap-4"><h3 className="truncate font-bold text-app-text">{detail?.fileName || '영상 정보'}</h3><button type="button" className="text-app-text-soft" onClick={() => setSelectedId(null)} aria-label="닫기"><AppIcon name="close" className="h-6 w-6" /></button></div>
+            {detailError ? <p className="text-app-danger" role="alert">{detailError}</p> : !detail ? <p role="status" className="text-app-text-soft">영상 정보를 불러오고 있습니다.</p> : detail.videoUrl ? <video className="max-h-[70vh] w-full bg-black" src={detail.videoUrl} controls autoPlay /> : <p className="text-app-text-soft">재생할 영상 주소가 없습니다.</p>}
+          </div>
+        </div>
+      )}
     </section>
   );
 }

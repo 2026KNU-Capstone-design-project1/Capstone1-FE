@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AppIcon from './components/AppIcon';
-import { videoFoldersMock } from './data/videoFoldersMock';
+import { getVideoFolders } from './api/video';
 
 const monthFormatter = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'UTC',
@@ -120,32 +120,47 @@ export default function VideoManagementPage() {
   const [status, setStatus] = useState('all');
   const [sort, setSort] = useState('latest');
   const [collapsedMonths, setCollapsedMonths] = useState(new Set());
+  const [result, setResult] = useState({ key: null, folders: [], error: '' });
+  const [refresh, setRefresh] = useState(0);
+  const { folders } = result;
+  const loading = result.key !== refresh;
+  const error = loading ? '' : result.error;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getVideoFolders(undefined, controller.signal).then(data => {
+      if (!Array.isArray(data)) throw new Error('영상 폴더 응답 형식이 올바르지 않습니다.');
+      setResult({ key: refresh, folders: data, error: '' });
+    }).catch(error => {
+      if (!controller.signal.aborted) setResult(previous => ({ ...previous, key: refresh, error: error.message || '영상 폴더를 불러오지 못했습니다.' }));
+    });
+    return () => controller.abort();
+  }, [refresh]);
+
+  const months = useMemo(() => [...new Set(folders.map(folder => monthKey(folder.date)))].sort().reverse(), [folders]);
 
   const groups = useMemo(() => {
     const normalizedQuery = query.trim().replaceAll('.', '-');
-    const periodStart = period === 'october' ? '2026-10-01' : period === 'september' ? '2026-09-01' : null;
-    const periodEnd = period === 'october' ? '2026-10-31' : period === 'september' ? '2026-09-30' : null;
-
-    const folders = videoFoldersMock
+    const filteredFolders = folders
       .filter(folder => !normalizedQuery || folder.date.includes(normalizedQuery))
-      .filter(folder => !periodStart || (folder.date >= periodStart && folder.date <= periodEnd))
+      .filter(folder => period === 'all' || monthKey(folder.date) === period)
       .filter(folder => {
         const remainingAnalysisCount = Math.max(0, folder.videoCount - folder.analyzedCount);
         if (status === 'complete') return remainingAnalysisCount === 0;
-        if (status === 'pending') return remainingAnalysisCount > 0;
+        if (status === 'pending') return remainingAnalysisCount > (folder.analysisFailedCount || 0);
         if (status === 'failed') return folder.analysisFailedCount > 0;
         return true;
       })
       .sort((a, b) => sort === 'latest' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
 
-    return folders.reduce((result, folder) => {
+    return filteredFolders.reduce((result, folder) => {
       const key = monthKey(folder.date);
       const group = result.find(item => item.key === key);
       if (group) group.folders.push(folder);
       else result.push({ key, label: monthFormatter.format(parseDate(`${key}-01`)), folders: [folder] });
       return result;
     }, []);
-  }, [period, query, sort, status]);
+  }, [folders, period, query, sort, status]);
 
   function toggleMonth(key) {
     setCollapsedMonths(current => {
@@ -161,7 +176,7 @@ export default function VideoManagementPage() {
       <div className="shrink-0 pb-[18px]">
         <div className="mb-[18px] flex min-h-[48px] items-start justify-between gap-4">
           <h2 id="video-management-title" className="text-[28px] font-bold tracking-[-.7px] text-app-text">
-            <button className="rounded bg-transparent p-0 text-inherit" type="button" onClick={() => window.location.reload()} aria-label="영상 관리 폴더 새로고침">
+            <button className="rounded bg-transparent p-0 text-inherit" type="button" onClick={() => setRefresh(value => value + 1)} aria-label="영상 관리 폴더 새로고침">
               영상 관리
             </button>
           </h2>
@@ -174,8 +189,7 @@ export default function VideoManagementPage() {
         <div className="grid min-h-[46px] items-center gap-3 md:grid-cols-2 xl:grid-cols-[minmax(160px,165px)_minmax(160px,165px)_minmax(260px,275px)_minmax(0,1fr)_auto]">
           <FilterSelect label="조회 기간" value={period} onChange={event => setPeriod(event.target.value)}>
             <option value="all">전체 기간</option>
-            <option value="october">2026.10.01 ~ 2026.10.31</option>
-            <option value="september">2026.09.01 ~ 2026.09.30</option>
+            {months.map(month => <option key={month} value={month}>{monthFormatter.format(parseDate(`${month}-01`))}</option>)}
           </FilterSelect>
           <FilterSelect label="분석 상태" value={status} onChange={event => setStatus(event.target.value)}>
             <option value="all">분석 상태</option>
@@ -210,7 +224,9 @@ export default function VideoManagementPage() {
       </div>
 
       <div className="video-folder-scrollbar min-h-0 flex-1 overflow-y-auto pr-1" aria-label="월별 영상 폴더 목록">
-        {groups.map(group => {
+        {loading && <p className="py-8 text-center text-app-text-soft" role="status">영상 폴더를 불러오고 있습니다.</p>}
+        {error && <p className="py-8 text-center text-app-danger" role="alert">{error} <button type="button" className="underline" onClick={() => setRefresh(value => value + 1)}>다시 시도</button></p>}
+        {!loading && !error && groups.map(group => {
           const collapsed = collapsedMonths.has(group.key);
           return (
             <section key={group.key} className="mb-6 last:mb-0" aria-labelledby={`month-${group.key}`}>
@@ -235,7 +251,7 @@ export default function VideoManagementPage() {
           );
         })}
 
-        {groups.length === 0 && (
+        {!loading && !error && groups.length === 0 && (
           <div className="grid min-h-56 place-items-center rounded-xl border border-dashed border-app-border text-center">
             <div>
               <p className="font-medium text-app-text-soft">조건에 맞는 영상 폴더가 없습니다.</p>

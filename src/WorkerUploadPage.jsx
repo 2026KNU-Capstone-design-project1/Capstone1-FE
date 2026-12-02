@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AppIcon from './components/AppIcon';
-import { workerMock } from './data/workerMock';
+import { getUploadOptions, uploadVideo } from './api/video';
 
 function formatBytes(bytes) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -9,17 +9,31 @@ function formatBytes(bytes) {
 
 export default function WorkerUploadPage() {
   const inputRef = useRef(null);
-  const intervalRef = useRef(null);
-  const [areaId, setAreaId] = useState('');
+  const [zoneId, setZoneId] = useState('');
   const [files, setFiles] = useState([]);
   const [progress, setProgress] = useState(0);
   const [message, setMessage] = useState('');
-  const isUploading = progress > 0 && progress < 100;
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [optionsResult, setOptionsResult] = useState({ key: null, zones: [], error: '' });
+  const [optionsRefresh, setOptionsRefresh] = useState(0);
+  const optionsLoading = optionsResult.key !== optionsRefresh;
+  const optionsError = optionsLoading ? '' : optionsResult.error;
 
-  useEffect(() => () => window.clearInterval(intervalRef.current), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    getUploadOptions(controller.signal).then(data => {
+      if (!Array.isArray(data)) throw new Error('구역 목록 응답 형식이 올바르지 않습니다.');
+      setOptionsResult({ key: optionsRefresh, zones: data, error: '' });
+    }).catch(error => {
+      if (!controller.signal.aborted) setOptionsResult({ key: optionsRefresh, zones: [], error: error.message || '구역 목록을 불러오지 못했습니다.' });
+    });
+    return () => controller.abort();
+  }, [optionsRefresh]);
 
   function selectFiles(event) {
     const selectedFiles = Array.from(event.target.files || []);
+    selectedFiles.forEach(file => console.log(file.name, file.type));
     setFiles(currentFiles => {
       const existingKeys = new Set(
         currentFiles.map(file => `${file.name}-${file.size}-${file.lastModified}`),
@@ -34,6 +48,7 @@ export default function WorkerUploadPage() {
     });
     setProgress(0);
     setMessage('');
+    setIsSuccess(false);
     event.target.value = '';
   }
 
@@ -41,11 +56,12 @@ export default function WorkerUploadPage() {
     setFiles(currentFiles => currentFiles.filter((_, fileIndex) => fileIndex !== index));
     setProgress(0);
     setMessage('');
+    setIsSuccess(false);
   }
 
-  function startMockUpload() {
-    if (!areaId) {
-      setMessage('촬영 구역을 먼저 선택해 주세요.');
+  async function startUpload() {
+    if (!optionsResult.zones.some(zone => String(zone.id) === zoneId)) {
+      setMessage('촬영 구역을 선택해 주세요.');
       return;
     }
     if (files.length === 0) {
@@ -54,18 +70,25 @@ export default function WorkerUploadPage() {
     }
 
     setMessage('');
-    setProgress(8);
-    window.clearInterval(intervalRef.current);
-    intervalRef.current = window.setInterval(() => {
-      setProgress(current => {
-        const next = Math.min(100, current + 17);
-        if (next === 100) {
-          window.clearInterval(intervalRef.current);
-          setMessage(`${files.length}개 영상 업로드가 완료되어 AI 분석을 시작했습니다. (목업)`);
-        }
-        return next;
-      });
-    }, 220);
+    setIsSuccess(false);
+    setProgress(0);
+    setIsUploading(true);
+    let completed = 0;
+    try {
+      for (const file of files) {
+        await uploadVideo(file, zoneId);
+        completed += 1;
+        setProgress(Math.round((completed / files.length) * 100));
+      }
+      setFiles([]);
+      setIsSuccess(true);
+      setMessage(`${completed}개 영상 업로드 요청이 완료되었습니다. 분석 대기 중입니다.`);
+    } catch (error) {
+      setFiles(files.slice(completed));
+      setMessage(`${completed}개 업로드 완료. ${error.message || '업로드에 실패했습니다.'} 남은 영상을 다시 시도해 주세요.`);
+    } finally {
+      setIsUploading(false);
+    }
   }
 
   return (
@@ -74,10 +97,11 @@ export default function WorkerUploadPage() {
 
       <div className="mt-[15px] rounded-[26px] bg-white p-5">
         <label className="block text-[14px] font-extrabold" htmlFor="upload-area">촬영 구역</label>
-        <select id="upload-area" className={`mt-2 h-12 w-full rounded-2xl border border-[#dde4e7] bg-[#f8fafb] px-4 text-[14px] font-semibold outline-none focus:border-app-accent disabled:opacity-60 ${areaId ? 'text-[#14232e]' : 'text-[#89939a]'}`} value={areaId} disabled={isUploading} onChange={event => { setAreaId(event.target.value); setMessage(''); }}>
-          <option value="">촬영 구역을 선택하세요</option>
-          {workerMock.areas.map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+        <select id="upload-area" className={`mt-2 h-12 w-full rounded-2xl border border-[#dde4e7] bg-[#f8fafb] px-4 text-[14px] font-semibold outline-none focus:border-app-accent disabled:opacity-60 ${zoneId ? 'text-[#14232e]' : 'text-[#89939a]'}`} value={zoneId} disabled={isUploading || optionsLoading || !!optionsError || optionsResult.zones.length === 0} onChange={event => { setZoneId(event.target.value); setMessage(''); }}>
+          <option value="">{optionsLoading ? '구역을 불러오는 중입니다' : optionsError ? '구역을 불러오지 못했습니다' : optionsResult.zones.length ? '촬영 구역을 선택하세요' : '선택할 수 있는 구역이 없습니다'}</option>
+          {optionsResult.zones.map(zone => <option key={zone.id} value={String(zone.id)}>{zone.name}</option>)}
         </select>
+        {optionsError && <p className="mt-2 text-[12px] text-[#d25b24]" role="alert">{optionsError} <button type="button" className="underline" onClick={() => setOptionsRefresh(value => value + 1)}>다시 시도</button></p>}
 
         <input ref={inputRef} className="sr-only" type="file" accept="video/*" multiple disabled={isUploading} onChange={selectFiles} />
         <button className="mt-5 flex min-h-[190px] w-full flex-col items-center justify-center rounded-[22px] border-2 border-dashed border-[#d8e0e4] bg-[#f8fafb] px-5 text-center transition-colors hover:border-app-accent disabled:cursor-wait disabled:opacity-60" type="button" disabled={isUploading} onClick={() => inputRef.current?.click()}>
@@ -98,15 +122,15 @@ export default function WorkerUploadPage() {
           </ul>
         )}
 
-        {progress > 0 && (
+        {isUploading && (
           <div className="mt-5" aria-label={`업로드 ${progress}%`}>
-            <div className="mb-2 flex justify-between text-[12px] font-bold"><span>{files.length}개 영상 업로드 중</span><span className="text-app-accent">{progress}%</span></div>
+            <div className="mb-2 flex justify-between text-[12px] font-bold"><span>{files.length}개 영상 업로드 중 (완료 기준)</span><span className="text-app-accent">{progress}%</span></div>
             <div className="h-2 overflow-hidden rounded-full bg-[#eef1f3]"><div className="h-full rounded-full bg-app-accent transition-[width]" style={{ width: `${progress}%` }} /></div>
           </div>
         )}
 
-        <button className="mt-5 h-14 w-full rounded-2xl bg-app-accent text-[16px] font-black text-white transition-colors hover:bg-app-accent-dark disabled:cursor-wait disabled:opacity-60" type="button" disabled={isUploading} onClick={startMockUpload}>업로드 시작</button>
-        {message && <p className={`mt-3 text-center text-[13px] font-semibold ${progress === 100 ? 'text-[#25815a]' : 'text-[#d25b24]'}`} role="status">{message}</p>}
+        <button className="mt-5 h-14 w-full rounded-2xl bg-app-accent text-[16px] font-black text-white transition-colors hover:bg-app-accent-dark disabled:cursor-wait disabled:opacity-60" type="button" disabled={isUploading} onClick={startUpload}>업로드 시작</button>
+        {message && <p className={`mt-3 text-center text-[13px] font-semibold ${isSuccess ? 'text-[#25815a]' : 'text-[#d25b24]'}`} role="status">{message}</p>}
       </div>
 
     </section>

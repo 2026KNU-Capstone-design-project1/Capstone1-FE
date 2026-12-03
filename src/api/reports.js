@@ -151,3 +151,21 @@ export async function getIndividualReport(reportId, options = {}) {
 
   return { ...detail, imageUrl };
 }
+
+export async function getCollectionReport(reportId, options = {}) {
+  const report = await getReportList(
+    `/api/report/collection/${encodeURIComponent(reportId)}`,
+    '종합 보고서 상세',
+    options,
+  );
+
+  if (!report || typeof report !== 'object' || !report.content || !Array.isArray(report.content.risks)) {
+    throw new Error('종합 보고서 상세 응답 형식이 올바르지 않습니다.');
+  }
+
+  const risks = await Promise.all(report.content.risks.map(async risk => ({
+    ...risk,
+    imageUrl: await resolveReportImageUrl(risk.imageUrl, options),
+  })));
+  return { ...report, content: { ...report.content, risks } };
+}

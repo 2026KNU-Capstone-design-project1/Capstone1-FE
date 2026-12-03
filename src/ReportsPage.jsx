@@ -147,6 +147,7 @@ export default function ReportsPage() {
   const [openMenu, setOpenMenu] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  const [downloadError, setDownloadError] = useState('');
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -285,17 +286,17 @@ export default function ReportsPage() {
   }
 
   async function downloadReport(report) {
-    const [{ pdf }, { ReportPdfDocument }, { buildReportPdfData, reportPdfFileName }] = await Promise.all([
+    const [{ pdf }, { ReportPdfDocument }, { loadCollectionReportPdfData, reportPdfFileName }] = await Promise.all([
       import('@react-pdf/renderer'),
       import('./components/reports/ReportPdfDocument'),
-      import('./data/reportPdfMock'),
+      import('./data/collectionReportPdfData'),
     ]);
-    const data = buildReportPdfData(report);
+    const data = await loadCollectionReportPdfData(report.reportId);
     const blob = await pdf(<ReportPdfDocument data={data} />).toBlob();
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement('a');
     anchor.href = url;
-    anchor.download = reportPdfFileName(report);
+    anchor.download = reportPdfFileName(data);
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -329,9 +330,14 @@ export default function ReportsPage() {
     URL.revokeObjectURL(url);
   }
 
-  function downloadItem(item) {
-    if (activeCategory === 'summary') return downloadReport(item);
-    return downloadIndividualReport(item);
+  async function downloadItem(item) {
+    setDownloadError('');
+    try {
+      if (activeCategory === 'summary') await downloadReport(item);
+      else await downloadIndividualReport(item);
+    } catch (error) {
+      setDownloadError(error.message || '보고서를 다운로드하지 못했습니다.');
+    }
   }
 
   const tabs = [
@@ -372,6 +378,7 @@ export default function ReportsPage() {
 
   return (
     <section className="w-full min-w-0 pb-1" style={{ maxWidth: 'calc(100vw - 40px)' }} aria-labelledby="reports-title">
+      {downloadError && <p className="mb-3 rounded-lg bg-app-danger-soft px-4 py-3 text-sm text-app-danger" role="alert">{downloadError}</p>}
       <div className="mb-2 flex min-h-[48px] items-start justify-between gap-4">
         <h2 id="reports-title" className="text-[28px] font-bold tracking-[-.7px] text-app-text">AI 보고서</h2>
         {/*}

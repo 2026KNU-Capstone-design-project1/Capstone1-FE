@@ -59,7 +59,6 @@ function AnalysisProgress({ startedAt, videoCount, finished, onFinished }) {
       </div>
       <h2 id="video-analysis-title" className="mt-5 text-xl font-black">영상 분석 중</h2>
       <p className="mt-2 text-sm leading-6 text-[#5b6b76]">{videoCount > 1 ? `${videoCount}개 영상의 결과를 확인하고 있어요.` : '영상 속 위험 요소를 확인하고 있어요.'}</p>
-      <p className="mt-1 text-xs text-[#687782]">예상 진행률 · 최대 약 5분</p>
     </div>
   );
 }

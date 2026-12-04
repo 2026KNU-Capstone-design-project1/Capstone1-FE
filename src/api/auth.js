@@ -141,6 +141,11 @@ export function getAccessToken() {
   return sessionStorage.getItem(ACCESS_TOKEN_KEY);
 }
 
+export function getCurrentLoginId() {
+  const subject = decodeJwtPayload(getAccessToken() || '')?.sub;
+  return typeof subject === 'string' ? subject : '';
+}
+
 export function getUserRole() {
   return sessionStorage.getItem(USER_ROLE_KEY) || 'ADMIN';
 }

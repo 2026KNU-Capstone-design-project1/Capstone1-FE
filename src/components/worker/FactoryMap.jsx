@@ -3,7 +3,6 @@ import factoryMapImage from '../../assets/factory_map_topdown.png';
 import {
   FACTORY_MAP_BOUNDS,
   FACTORY_MAP_GEOLOCATION_OPTIONS,
-  FACTORY_MAP_LOW_ACCURACY_THRESHOLD_METERS,
 } from '../../config/factoryMapConfig';
 import useDeviceHeading from '../../hooks/useDeviceHeading';
 import { gpsToMapPosition } from '../../utils/geoCoordinates';
@@ -127,7 +126,6 @@ function resolveMarkerPosition(marker, bounds) {
 export default function FactoryMap({
   bounds = FACTORY_MAP_BOUNDS,
   markers = EMPTY_MARKERS,
-  lowAccuracyThreshold = FACTORY_MAP_LOW_ACCURACY_THRESHOLD_METERS,
   geolocationOptions = FACTORY_MAP_GEOLOCATION_OPTIONS,
   onMarkerSelect,
 }) {
@@ -174,8 +172,6 @@ export default function FactoryMap({
   );
 
   const isOutsideMap = currentMapPosition && !currentMapPosition.isWithinBounds;
-  const hasLowAccuracy = locationState.coordinates
-    && locationState.coordinates.accuracy > lowAccuracyThreshold;
 
   const messageTone = locationState.status === 'denied' || locationState.status === 'error'
     || locationState.status === 'unsupported' || isOutsideMap
@@ -227,16 +223,11 @@ export default function FactoryMap({
         </div>
       </div>
 
-      {(isOutsideMap || hasLowAccuracy) && (
+      {isOutsideMap && (
         <div className="space-y-2 p-3" aria-live="polite">
           {isOutsideMap && (
             <p className={`rounded-xl px-3 py-2 text-[12px] leading-[18px] font-semibold ${messageTone}`} role="status">
               현재 위치가 지정된 공장 영역 밖에 있습니다.
-            </p>
-          )}
-          {hasLowAccuracy && (
-            <p className="rounded-xl bg-[#fff8e4] px-3 py-2 text-[12px] leading-[18px] font-semibold text-[#936615]">
-              GPS 정확도가 낮습니다. 하늘이 잘 보이는 곳에서 잠시 기다려 주세요.
             </p>
           )}
         </div>

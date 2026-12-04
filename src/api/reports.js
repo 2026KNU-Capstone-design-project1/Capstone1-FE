@@ -31,7 +31,7 @@ function storageObjectKey(imageUrl) {
   }
 }
 
-async function resolveReportImageUrl(imageUrl, options) {
+export async function resolveReportImageUrl(imageUrl, options) {
   const objectKey = storageObjectKey(imageUrl);
   if (!objectKey) return imageUrl;
 

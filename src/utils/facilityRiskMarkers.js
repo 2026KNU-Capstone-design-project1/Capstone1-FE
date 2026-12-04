@@ -1,4 +1,3 @@
-const ACTIVE_RISK_STATUSES = new Set(['OPEN', 'IN_PROGRESS']);
 const SEVERITY_PRIORITY = { LOW: 1, MEDIUM: 2, HIGH: 3 };
 
 function getFacilityEngName(risk) {
@@ -18,12 +17,14 @@ export function buildFacilityRiskMarkerData(risks = [], facilityPositions = []) 
     facilityPositions.map(position => [String(position.engName).trim().toUpperCase(), position]),
   );
   const groupsByEngName = new Map();
+  const unmappedFacilityNames = new Set();
 
   risks.forEach(risk => {
-    if (!ACTIVE_RISK_STATUSES.has(String(risk.rawStatus ?? risk.status).toUpperCase())) return;
-
     const engName = String(getFacilityEngName(risk) ?? '').trim().toUpperCase();
-    if (!engName) return;
+    if (!engName) {
+      unmappedFacilityNames.add(risk.facilityName?.trim() || '시설 정보 없음');
+      return;
+    }
 
     const group = groupsByEngName.get(engName) ?? {
       engName,
@@ -43,8 +44,6 @@ export function buildFacilityRiskMarkerData(risks = [], facilityPositions = []) 
   });
 
   const markers = [];
-  const unmappedFacilityNames = [];
-
   groupsByEngName.forEach((group, engName) => {
     const position = positionsByEngName.get(engName);
     const hasValidPosition = position
@@ -56,7 +55,7 @@ export function buildFacilityRiskMarkerData(risks = [], facilityPositions = []) 
       && position.y <= 100;
 
     if (!hasValidPosition) {
-      unmappedFacilityNames.push(engName);
+      unmappedFacilityNames.add(group.facilityName);
       return;
     }
 
@@ -65,9 +64,9 @@ export function buildFacilityRiskMarkerData(risks = [], facilityPositions = []) 
       ...group,
       x: position.x,
       y: position.y,
-      label: `${group.facilityName} 미해결 위험 ${group.count}건`,
+      label: `${group.facilityName} 담당 위험 ${group.count}건`,
     });
   });
 
-  return { markers, unmappedFacilityNames };
+  return { markers, unmappedFacilityNames: [...unmappedFacilityNames] };
 }

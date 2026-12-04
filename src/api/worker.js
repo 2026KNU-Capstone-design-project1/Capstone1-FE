@@ -58,6 +58,16 @@ export async function getWorkerHome(options = {}) {
   };
 }
 
+export async function getWorkerRisks(options = {}) {
+  const response = await authorizedRequest('/api/worker/risks', options);
+
+  if (!Array.isArray(response)) {
+    throw new Error('담당 위험 목록 응답 형식이 올바르지 않습니다.');
+  }
+
+  return response.map(toRiskSummary).filter(Boolean);
+}
+
 export function updateRiskStatus(riskId, status) {
   return authorizedRequest(`/api/risks/${encodeURIComponent(riskId)}/status`, {
     method: 'PATCH',

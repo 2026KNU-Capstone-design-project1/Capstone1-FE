@@ -1,30 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getFacilityRiskEvents } from './api/dashboard';
-import { getRisks } from './api/risks';
+import { getWorkerRisks } from './api/worker';
 import FactoryMap from './components/worker/FactoryMap';
 import WorkerRiskCard from './components/worker/WorkerRiskCard';
 import { FACTORY_FACILITY_POSITIONS } from './config/factoryFacilityPositions';
 import { buildFacilityRiskMarkerData } from './utils/facilityRiskMarkers';
 
-const filters = ['전체', '미처리', '처리 중', '완료'];
-const ACTION_STATUS_LABELS = {
-  OPEN: '미처리',
-  IN_PROGRESS: '처리 중',
-  RESOLVED: '완료',
-};
-
-function toWorkerActionRisk(risk) {
-  return {
-    ...risk,
-    title: risk.content,
-    status: ACTION_STATUS_LABELS[risk.rawStatus] ?? risk.status,
-    description: risk.evidence || risk.content,
-    guide: '현장 안전 기준에 따라 위험 요소를 확인하고 조치해 주세요.',
-  };
-}
-
 export default function WorkerActionsPage() {
-  const [filter, setFilter] = useState('전체');
   const [actionRisks, setActionRisks] = useState([]);
   const [facilityRiskEvents, setFacilityRiskEvents] = useState([]);
   const [isRiskLoading, setIsRiskLoading] = useState(true);
@@ -34,14 +16,31 @@ export default function WorkerActionsPage() {
   const listRef = useRef(null);
   const cardRefs = useRef(new Map());
   const highlightTimerRef = useRef(null);
-  const risks = useMemo(
-    () => filter === '전체' ? actionRisks : actionRisks.filter(risk => risk.status === filter),
-    [actionRisks, filter],
-  );
-  const facilityMarkerData = useMemo(
-    () => buildFacilityRiskMarkerData(facilityRiskEvents, FACTORY_FACILITY_POSITIONS),
-    [facilityRiskEvents],
-  );
+  const facilityMarkerData = useMemo(() => {
+    const eventsById = new Map(facilityRiskEvents.map(event => [String(event.id), event]));
+    const engNamesByFacility = new Map();
+    facilityRiskEvents.forEach(event => {
+      const name = event.facilityName?.trim();
+      const engName = event.engName ?? event.eng_name ?? event.facilityEngName
+        ?? event.facility?.engName ?? event.facility?.eng_name;
+      if (!name || !engName) return;
+      const names = engNamesByFacility.get(name) ?? new Set();
+      names.add(String(engName).trim().toUpperCase());
+      engNamesByFacility.set(name, names);
+    });
+
+    const risksWithFacilities = actionRisks.map(risk => {
+      const event = eventsById.get(String(risk.id));
+      const names = engNamesByFacility.get(risk.facilityName?.trim());
+      return {
+        ...risk,
+        engName: risk.engName ?? event?.engName ?? event?.eng_name ?? event?.facilityEngName
+          ?? event?.facility?.engName ?? event?.facility?.eng_name
+          ?? (names?.size === 1 ? [...names][0] : undefined),
+      };
+    });
+    return buildFacilityRiskMarkerData(risksWithFacilities, FACTORY_FACILITY_POSITIONS);
+  }, [actionRisks, facilityRiskEvents]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,8 +48,8 @@ export default function WorkerActionsPage() {
     async function loadActionRisks() {
       setIsRiskLoading(true);
       try {
-        const apiRisks = await getRisks({ signal: controller.signal });
-        setActionRisks(apiRisks.map(toWorkerActionRisk));
+        const apiRisks = await getWorkerRisks({ signal: controller.signal });
+        setActionRisks(apiRisks);
         setRiskLoadError('');
       } catch (requestError) {
         if (requestError.name !== 'AbortError') {
@@ -100,7 +99,6 @@ export default function WorkerActionsPage() {
 
     const targetRiskId = String(targetRisk.id);
 
-    setFilter('전체');
     setHighlightedRiskId(targetRiskId);
 
     if (highlightTimerRef.current !== null) clearTimeout(highlightTimerRef.current);
@@ -156,21 +154,6 @@ export default function WorkerActionsPage() {
         </p>
       )}
 
-      <div className="mt-4 flex shrink-0 gap-2 overflow-x-auto pb-1" role="tablist" aria-label="조치 상태 필터">
-        {filters.map(item => (
-          <button
-            key={item}
-            className={`shrink-0 rounded-full px-4 py-2 text-[13px] font-bold transition-colors ${filter === item ? 'bg-[#172630] text-white' : 'bg-white text-[#65717a]'}`}
-            type="button"
-            role="tab"
-            aria-selected={filter === item}
-            onClick={() => setFilter(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-
       <div ref={listRef} className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-4 [scrollbar-color:#b8c2c8_transparent] [scrollbar-width:thin]" aria-label="위험 조치 목록">
         {isRiskLoading && (
           <p className="rounded-[22px] bg-white px-5 py-12 text-center text-[14px] font-semibold text-[#7b868e]" role="status">
@@ -178,7 +161,7 @@ export default function WorkerActionsPage() {
           </p>
         )}
         <div className="space-y-3">
-          {!isRiskLoading && risks.map(risk => {
+          {!isRiskLoading && actionRisks.map(risk => {
             const riskId = String(risk.id);
             return (
               <div
@@ -194,7 +177,7 @@ export default function WorkerActionsPage() {
             );
           })}
         </div>
-        {!isRiskLoading && !riskLoadError && risks.length === 0 && <p className="rounded-[22px] bg-white px-5 py-12 text-center text-[14px] text-[#7b868e]">해당 상태의 조치가 없습니다.</p>}
+        {!isRiskLoading && !riskLoadError && actionRisks.length === 0 && <p className="rounded-[22px] bg-white px-5 py-12 text-center text-[14px] text-[#7b868e]">할당된 위험이 없습니다.</p>}
       </div>
     </section>
   );

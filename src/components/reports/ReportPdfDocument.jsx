@@ -229,14 +229,17 @@ function CoverPage({ data }) {
 }
 
 function MetricCard({ metric }) {
+  const change = metric.change ?? '';
+  const decreasing = /감소|하락/.test(change);
+  const increasing = /증가|상승/.test(change);
   return (
     <View style={[styles.panel, { width: 127, height: 94, padding: 14 }]}>
-      <Text style={{ fontSize: 10, color: COLORS.text }}>{metric.label}</Text>
-      <Text style={{ marginTop: 10, fontSize: metric.value.length > 7 ? 20 : 24, fontWeight: 700 }}>{metric.value}</Text>
+      <Text style={{ fontSize: 8.5, color: COLORS.text }}>{metric.label}</Text>
+      <Text style={{ marginTop: increasing || decreasing ? 10 : 4, fontSize: metric.value.length > 7 ? 19 : 21, fontWeight: 700 }}>{metric.value}</Text>
       {metric.change ? (
-        <Text style={{ marginTop: 8, fontSize: 8.5, color: COLORS.red }}>▲ {metric.change}</Text>
+        <Text style={{ marginTop: 0, fontSize: 8.5, color: increasing ? COLORS.red : decreasing ? COLORS.blue : COLORS.text }}>{increasing ? '▲ ' : decreasing ? '▼ ' : ''}{metric.change}</Text>
       ) : (
-        <Text style={{ marginTop: 7, fontSize: 8.5, color: COLORS.text }}>{metric.subtext}</Text>
+        <Text style={{ marginTop: 0, fontSize: 8.5, color: COLORS.text }}>{metric.subtext}</Text>
       )}
     </View>
   );
@@ -246,8 +249,8 @@ function InsightCard({ insight }) {
   const compactValue = insight.value.length > 5;
   return (
     <View style={[styles.panel, { width: 127, height: 104, padding: 13 }]}>
-      <Text style={{ fontSize: 9.2, color: COLORS.text }}>{insight.label}</Text>
-      <Text style={{ marginTop: 6, fontSize: compactValue ? 11.3 : 17, lineHeight: 1.2, fontWeight: 700 }}>{insight.value}</Text>
+      <Text style={{ fontSize: 8.5, color: COLORS.text }}>{insight.label}</Text>
+      <Text style={{ marginTop: 6, fontSize: compactValue ? 10.5 : 16.5, lineHeight: 1.2, fontWeight: 700 }}>{insight.value}</Text>
       <View style={{ width: 18, height: 1.5, marginTop: 5, marginBottom: 5, backgroundColor: COLORS.orange }} />
       <Text style={{ fontSize: 7.1, lineHeight: 1.4, color: COLORS.text }}>{insight.detail}</Text>
     </View>
@@ -329,7 +332,7 @@ function SummaryPage({ data }) {
 
       <View style={{ position: 'absolute', top: 625, left: 27, width: 541 }}>
         <SectionHeading>1-4. 종합 분석 및 관리 권고</SectionHeading>
-        <View style={[styles.panel, { marginTop: 5, height: 92, padding: 18, backgroundColor: COLORS.white }]}>
+        <View style={[styles.panel, { marginTop: 5, height: 105, padding: 18, backgroundColor: COLORS.white }]}>
           <Text style={{ fontSize: 12, fontWeight: 700 }}>종합 관리 의견</Text>
           <Text style={{ marginTop: 8, fontSize: 8.5, lineHeight: 1.55, color: COLORS.text }}>{data.summary.managementComment}</Text>
         </View>
@@ -407,7 +410,7 @@ function DonutChart({ data, total }) {
   const segments = data.reduce((result, item) => {
     const previous = result.at(-1);
     const startAngle = previous ? previous.endAngle : -90;
-    const endAngle = startAngle + item.ratio * 3.6;
+    const endAngle = startAngle + Math.min(item.ratio * 3.6, 359.999);
     const segment = { ...item, startAngle, endAngle };
     return [...result, segment];
   }, []);
@@ -501,6 +504,9 @@ function bboxRatio(risk) {
 }
 
 function BboxImage({ risk }) {
+  if (!risk.imageUrl) {
+    return <View style={{ width: DETAIL_IMAGE_WIDTH, height: DETAIL_IMAGE_HEIGHT, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f1f5f9' }}><Text style={{ color: COLORS.muted }}>이미지 없음</Text></View>;
+  }
   const sourceWidth = risk.imageWidth || 1;
   const sourceHeight = risk.imageHeight || 1;
   const scale = Math.min(DETAIL_IMAGE_WIDTH / sourceWidth, DETAIL_IMAGE_HEIGHT / sourceHeight);

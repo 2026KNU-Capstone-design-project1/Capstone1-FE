@@ -4,12 +4,17 @@ export function getUploadOptions(signal) {
   return authorizedRequest('/api/video/upload-options', { signal });
 }
 
-export function uploadVideo(file, zoneId) {
+export function uploadVideo(file, zoneId, facilityId, signal) {
   const body = new FormData();
   body.append('file', file);
   body.append('zoneId', zoneId);
+  body.append('facilityId', facilityId);
 
-  return authorizedRequest('/api/video/upload', { method: 'POST', body });
+  return authorizedRequest('/api/video/upload', { method: 'POST', body, signal });
+}
+
+export function getVideoAnalysis(videoId, signal) {
+  return authorizedRequest(`/api/video/${encodeURIComponent(videoId)}/analysis`, { signal });
 }
 
 export function getVideoFolders(siteId, signal) {

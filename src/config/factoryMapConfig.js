@@ -1,11 +1,11 @@
 export const FACTORY_MAP_BOUNDS = Object.freeze({
   northWest: Object.freeze({
-    latitude: 35.88840637898863,
-    longitude: 128.6108686182121,
+    latitude: 35.230745384834165,
+    longitude: 129.08369740574105,
   }),
   southEast: Object.freeze({
-    latitude: 35.88694753757101,
-    longitude: 128.61247244594458,
+    latitude: 35.22962905367367,
+    longitude: 129.0848110461432,
   }),
 });
 
@@ -15,4 +15,3 @@ export const FACTORY_MAP_GEOLOCATION_OPTIONS = Object.freeze({
   timeout: 15_000,
 });
 
-export const FACTORY_MAP_LOW_ACCURACY_THRESHOLD_METERS = 20;

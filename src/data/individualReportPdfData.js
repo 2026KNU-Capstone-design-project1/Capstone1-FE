@@ -7,6 +7,7 @@ export function buildIndividualRiskPdfData(report) {
     id: report.id,
     title: report.riskContent,
     severity: report.riskLevel,
+    needsReview: report.needsReview,
     location: report.location,
     improvementRequestDate: dateOnly(report.createdAt),
     reportCreatedAt: dateOnly(report.createdAt),

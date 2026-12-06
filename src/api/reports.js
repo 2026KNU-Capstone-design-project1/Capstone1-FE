@@ -1,4 +1,5 @@
 import { authorizedRequest } from './auth';
+import { getRiskLevelDisplay } from '../utils/riskLevel';
 
 async function getReportList(path, label, options) {
   try {
@@ -68,6 +69,11 @@ function toCollectionReport(report) {
 }
 
 function toIndividualReport(report, individualReport) {
+  const { level, needsReview } = getRiskLevelDisplay({
+    displayRiskLevel: individualReport?.displayRiskLevel?.trim() || report.displayRiskLevel,
+    riskLevel: individualReport?.riskLevel ?? report.riskLevel,
+  });
+
   return {
     reportId: report.reportId,
     id: reportCode(report.reportId),
@@ -76,7 +82,8 @@ function toIndividualReport(report, individualReport) {
     riskContent: report.hazard ?? individualReport?.taskName ?? '-',
     location: individualReport?.location ?? '-',
     riskType: individualReport?.riskType ?? '-',
-    riskLevel: individualReport?.riskLevel ?? '-',
+    riskLevel: level ?? '-',
+    needsReview,
     createdAt: reportCreatedAt(report) ?? reportCreatedAt(individualReport ?? {}),
     status: '생성 완료',
     improvement: individualReport?.riskContent ?? '-',
@@ -88,6 +95,8 @@ function toIndividualReport(report, individualReport) {
 }
 
 function toIndividualReportDetail(report) {
+  const { level, needsReview } = getRiskLevelDisplay(report);
+
   return {
     reportId: report.reportId,
     riskId: report.riskId,
@@ -98,7 +107,8 @@ function toIndividualReportDetail(report) {
     location: report.location ?? '-',
     riskType: report.riskType ?? '-',
     accidentType: report.riskType ?? '-',
-    riskLevel: report.riskLevel ?? '-',
+    riskLevel: level ?? '-',
+    needsReview,
     improvement: report.riskContent ?? '-',
     safetyMeasure: report.safetyStep ?? '-',
     legalBasis: report.legalBasis ?? '-',

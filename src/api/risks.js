@@ -1,4 +1,5 @@
 import { authorizedRequest } from './auth';
+import { getRiskLevelDisplay } from '../utils/riskLevel';
 
 const STATUS_LABELS = {
   OPEN: '미처리',
@@ -32,6 +33,8 @@ function toHistoryItem(item, managerName) {
 }
 
 export function toRiskItem(risk) {
+  const { level, needsReview } = getRiskLevelDisplay(risk);
+
   return {
     id: risk.id,
     facilityId: risk.facilityId ?? risk.facility?.id,
@@ -42,7 +45,8 @@ export function toRiskItem(risk) {
     zoneName: risk.zoneName ?? '',
     facilityName: risk.facilityName ?? '',
     locationDescription: risk.location ?? '',
-    severity: risk.riskLevel ?? '-',
+    severity: level ?? '-',
+    needsReview,
     status: STATUS_LABELS[risk.status] ?? risk.status ?? '-',
     rawStatus: risk.status,
     detectedAt: risk.createdAt,

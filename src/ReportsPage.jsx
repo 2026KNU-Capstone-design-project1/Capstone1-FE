@@ -13,9 +13,9 @@ const TYPE_META = {
 };
 
 const RISK_LEVEL_META = {
-  HIGH: 'border-app-high-border bg-app-high-bg text-app-high-text',
-  MEDIUM: 'border-app-medium-border bg-app-medium-bg text-app-medium-text',
-  LOW: 'border-app-low-border bg-app-low-bg text-app-low-text',
+  HIGH: 'border-app-high-border bg-app-high-bg text-app-high-text dark:bg-app-high-bg/90',
+  MEDIUM: 'border-app-medium-border bg-app-medium-bg text-app-medium-text dark:border-app-badge-warning-border dark:bg-app-badge-warning-bg/90 dark:text-app-badge-warning-text',
+  LOW: 'border-app-low-border bg-app-low-bg text-app-low-text dark:border-app-badge-low-border dark:bg-app-badge-low-bg/90 dark:text-app-badge-low-text',
 };
 
 function displayDate(value) {
@@ -226,7 +226,7 @@ export default function ReportsPage() {
         if (sort === 'risk') {
           if (activeCategory === 'individual') {
             const priority = { HIGH: 3, MEDIUM: 2, LOW: 1 };
-            return priority[b.riskLevel] - priority[a.riskLevel] || toTimestamp(b.createdAt) - toTimestamp(a.createdAt);
+            return (priority[b.riskLevel] ?? 0) - (priority[a.riskLevel] ?? 0) || toTimestamp(b.createdAt) - toTimestamp(a.createdAt);
           }
           return b.riskCount - a.riskCount || toTimestamp(b.createdAt) - toTimestamp(a.createdAt);
         }
@@ -487,7 +487,11 @@ export default function ReportsPage() {
                 <td className="border-r border-app-border-soft px-5"><div className="truncate font-medium text-app-text" title={risk.riskContent}>{risk.riskContent}</div><div className="mt-0.5 text-xs text-app-muted">{risk.id}</div></td>
                 <td className="truncate border-r border-app-border-soft px-5" title={risk.location}>{risk.location}</td>
                 <td className="truncate border-r border-app-border-soft px-5" title={risk.riskType}>{risk.riskType}</td>
-                <td className="border-r border-app-border-soft px-5"><span className={`inline-flex min-w-[78px] justify-center rounded-md border px-3 py-1.5 text-[13px] font-bold ${RISK_LEVEL_META[risk.riskLevel] ?? 'border-app-border text-app-text-soft'}`}>{risk.riskLevel}</span></td>
+                <td className="border-r border-app-border-soft px-2 text-center">
+                  <span className={`inline-block max-w-full min-w-[78px] rounded-md border px-2 py-1.5 text-[13px] font-bold wrap-anywhere ${RISK_LEVEL_META[risk.riskLevel] ?? 'border-app-border text-app-text-soft'}`}>
+                    {risk.riskLevel}
+                  </span>
+                </td>
                 <td className="border-r border-app-border-soft px-5 font-semibold text-app-success">{risk.status}</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-5">{formatDateTime(risk.createdAt)}</td>
                 <td className="px-4">{renderManagement(risk, index, `${risk.id} ${risk.riskContent}`)}</td>

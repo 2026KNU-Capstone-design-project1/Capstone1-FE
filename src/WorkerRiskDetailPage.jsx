@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { getRisk } from './api/risks';
 import { updateRiskStatus } from './api/worker';
 import AppIcon from './components/AppIcon';
+import RiskReviewBadge from './components/risks/RiskReviewBadge';
 import { formatIsoDateTimeSeconds } from './utils/dateTime';
 import { getBoundingBoxStyle } from './utils/boundingBox';
 
@@ -119,9 +120,12 @@ export default function WorkerRiskDetailPage() {
             <h1 className="mt-2 text-[26px] font-black tracking-[-1px]">{risk.content}</h1>
             <p className="mt-1 text-[14px] text-[#66737c]">{risk.location}</p>
           </div>
-          <span className={`shrink-0 rounded-xl px-3 py-2 text-[12px] font-extrabold ${severityStyles[risk.severity] ?? severityStyles.LOW}`}>
-            {risk.severity}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className={`rounded-xl px-3 py-2 text-[12px] font-extrabold ${severityStyles[risk.severity] ?? severityStyles.LOW}`}>
+              {risk.severity}
+            </span>
+            {risk.needsReview && <RiskReviewBadge />}
+          </div>
         </div>
 
         {risk.image && !imageFailed && (

@@ -4,7 +4,7 @@ import { Bounds, Edges, OrbitControls, useBounds, useGLTF, useProgress } from '@
 import { Box3, DoubleSide, Vector3 } from 'three';
 
 const ACTIVE_RISK_STATUSES = new Set(['OPEN', 'IN_PROGRESS']);
-const SEVERITY_PRIORITY = { LOW: 1, MEDIUM: 2, HIGH: 3 };
+const SEVERITY_PRIORITY = { UNDETERMINED: 0, LOW: 1, MEDIUM: 2, HIGH: 3 };
 
 const SEVERITY_META = {
   HIGH: {
@@ -21,6 +21,11 @@ const SEVERITY_META = {
     label: 'LOW',
     color: '#f1c84b',
     badge: 'border-[#f1c84b]/35 bg-[#f1c84b]/15 text-[#f1c84b]',
+  },
+  UNDETERMINED: {
+    label: 'UNDETERMINED',
+    color: '#64748b',
+    badge: 'border-slate-400/35 bg-slate-400/15 text-slate-300',
   },
 };
 
@@ -58,12 +63,12 @@ function groupActiveRisksByFacility(risks) {
     const engName = String(getRiskFacilityEngName(risk) ?? '').trim().toUpperCase();
     if (!engName) return;
 
-    const severity = String(risk.severity ?? risk.riskLevel ?? 'MEDIUM').toUpperCase();
+    const severity = String(risk.severity ?? risk.riskLevel ?? '').trim().toUpperCase();
     const normalizedRisk = {
       ...risk,
       engName,
       hazard: risk.hazard ?? risk.content ?? '-',
-      severity,
+      severity: Object.hasOwn(SEVERITY_PRIORITY, severity) ? severity : 'UNDETERMINED',
     };
 
     const risksInFacility = groupsByFacility.get(engName) ?? [];
@@ -77,10 +82,10 @@ function groupActiveRisksByFacility(risks) {
     facilityName: risksInFacility[0].facilityName ?? risksInFacility[0].facility?.name,
     risks: risksInFacility,
     highestSeverity: risksInFacility.reduce((highest, risk) => (
-      (SEVERITY_PRIORITY[risk.severity] ?? 0) > (SEVERITY_PRIORITY[highest] ?? 0)
+      SEVERITY_PRIORITY[risk.severity] > SEVERITY_PRIORITY[highest]
         ? risk.severity
         : highest
-    ), 'LOW'),
+    ), 'UNDETERMINED'),
   }));
 }
 
@@ -125,7 +130,7 @@ function assignRiskGroupsToFacilities(scene, riskGroups) {
 
 function RiskHighlight({ assignment, hovered, onHover }) {
   const { group, meshes } = assignment;
-  const severity = SEVERITY_META[group.highestSeverity] ?? SEVERITY_META.MEDIUM;
+  const severity = SEVERITY_META[group.highestSeverity];
 
   return (
     meshes.map(mesh => (
@@ -187,7 +192,7 @@ function RiskOverlayDom({ riskGroups, itemRefs, hoveredFacilityName, onHover, on
     <div className="pointer-events-none absolute inset-0 z-[12]">
       {riskGroups.map(group => {
           const hovered = hoveredFacilityName === group.engName;
-          const groupSeverity = SEVERITY_META[group.highestSeverity] ?? SEVERITY_META.MEDIUM;
+          const groupSeverity = SEVERITY_META[group.highestSeverity];
 
           return (
             <div
@@ -223,7 +228,7 @@ function RiskOverlayDom({ riskGroups, itemRefs, hoveredFacilityName, onHover, on
                   <div className="absolute bottom-full left-1/2 w-[280px] -translate-x-1/2 pb-2">
                     <div className="max-h-[220px] overflow-y-auto rounded-xl border border-white/20 bg-[#0a202d]/96 p-1.5 shadow-[0_16px_38px_rgba(0,0,0,.46)] backdrop-blur-xl">
                       {group.risks.map(risk => {
-                        const severity = SEVERITY_META[risk.severity] ?? SEVERITY_META.MEDIUM;
+                        const severity = SEVERITY_META[risk.severity];
 
                         return (
                           <button

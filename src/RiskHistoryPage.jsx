@@ -5,16 +5,12 @@ import { formatDateTime, toTimestamp } from './utils/dateTime';
 
 const PAGE_SIZE = 8;
 
-const EVENT_TONE = {
-  default: 'border-app-border-strong bg-app-chip text-app-text-soft',
-  warning: 'border-app-medium-border bg-app-warning-soft text-app-medium-text dark:border-app-badge-warning-border dark:bg-app-badge-warning-bg dark:text-app-badge-warning-text',
-  success: 'border-app-success bg-app-success-soft text-app-success dark:border-app-badge-success-border dark:bg-app-badge-success-bg dark:text-app-badge-success-text',
-};
+const DEFAULT_BADGE_TONE = 'border-app-border-strong bg-app-chip text-app-text-soft';
 
 const STATUS_TONE = {
-  미처리: 'border-app-high-border bg-app-high-bg text-app-high-text',
-  처리중: EVENT_TONE.warning,
-  해결완료: EVENT_TONE.success,
+  미처리: 'border-[#a95452] bg-[#ffefee] text-[#a95452] dark:border-[#835957] dark:bg-[#6E3535FF] dark:text-[#f4d4d2]',
+  처리중: 'border-[#95660c] bg-[#fbf2e7] text-[#95660c] dark:border-[#786241] dark:bg-[#6E5C35FF] dark:text-[#ebdac3]',
+  해결완료: 'border-app-success bg-app-success-soft text-app-success dark:border-app-badge-success-border dark:bg-app-badge-success-bg dark:text-app-badge-success-text',
 };
 
 function displayDate(value) {
@@ -61,10 +57,10 @@ function SummaryCard({ label, value, icon }) {
   );
 }
 
-function StatusBadge({ status }) {
+function HistoryBadge({ label, className }) {
   return (
-    <span className={`inline-flex min-w-[82px] justify-center rounded-lg border px-3 py-1.5 text-[13px] font-medium ${STATUS_TONE[status] ?? EVENT_TONE.default}`}>
-      {status}
+    <span className={`inline-flex justify-center rounded-lg border px-3 py-1.5 font-medium ${className} ${STATUS_TONE[label] ?? DEFAULT_BADGE_TONE}`}>
+      {label}
     </span>
   );
 }
@@ -82,7 +78,6 @@ function RiskTimeline({ risk }) {
               : event.tone === 'warning'
                 ? 'border-[#a7641d] bg-[#ff971f]'
                 : 'border-[#70899a] bg-[#b9ceda]';
-            const badgeTone = EVENT_TONE[event.tone ?? 'default'];
 
             return (
               <li key={event.id ?? `${event.at}-${event.badge}`} className="relative grid min-h-[48px] grid-cols-[18px_190px_1px_184px_118px] items-center gap-x-8 text-[14px]">
@@ -91,7 +86,7 @@ function RiskTimeline({ risk }) {
                 <time className="whitespace-nowrap font-medium text-app-text">{displayDateTime(event.at)}</time>
                 <span className="h-7 w-px bg-app-border-soft" aria-hidden="true" />
                 <span className="whitespace-nowrap font-medium text-app-text-soft">{event.description}</span>
-                <span className={`inline-flex w-[118px] justify-center rounded-lg border px-3 py-1.5 font-medium ${badgeTone}`}>{event.badge}</span>
+                <HistoryBadge label={event.badge} className="w-full" />
               </li>
             );
           })}
@@ -315,7 +310,7 @@ export default function RiskHistoryPage() {
                         <time>{displayDate(risk.firstDetected)}</time>
                         <time>{displayDate(risk.lastDetected)}</time>
                         <span>{risk.detectionCount}회</span>
-                        <span><StatusBadge status={risk.status} /></span>
+                        <span><HistoryBadge label={risk.status} className="min-w-[82px] text-[13px]" /></span>
                         <span className="grid place-items-center">
                           <AppIcon name="chevronDown" className={`h-5 w-5 text-app-text transition-transform ${expanded ? 'rotate-180' : ''}`} />
                         </span>

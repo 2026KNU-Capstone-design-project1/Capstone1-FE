@@ -231,7 +231,7 @@ export default function RiskManagementPage() {
       </p>
 
       <div className="overflow-x-auto rounded-t-xl border border-app-border border-b-0">
-        <table className="w-full min-w-[1220px] table-fixed border-collapse text-left text-[16px]">
+        <table className="w-full min-w-[1220px] table-fixed border-collapse text-center text-[16px]">
           <colgroup>
             <col className="w-[8%]" /><col className="w-[18%]" /><col className="w-[12%]" /><col className="w-[12.5%]" /><col className="w-[8.5%]" />
             <col className="w-[12.5%]" /><col className="w-[12.5%]" /><col className="w-[7.5%]" /><col className="w-[8%]" />
@@ -242,7 +242,7 @@ export default function RiskManagementPage() {
                 ['ID', 'px-5'],
                 ['위험 내용', 'px-5'],
                 ['위치', 'px-3'],
-                ['위험 등급', 'px-2 text-center'],
+                ['위험 등급', 'px-2'],
                 ['처리 상태', 'px-5'],
                 ['발견일시', 'px-5'],
                 ['해결일시', 'px-5'],
@@ -272,10 +272,10 @@ export default function RiskManagementPage() {
                 <td className="border-r border-app-border-soft px-5 text-app-text-soft">{risk.displayCode}</td>
                 <td className="truncate border-r border-app-border-soft px-5 font-medium text-app-text">{risk.content}</td>
                 <td className="truncate border-r border-app-border-soft px-3">{risk.location}</td>
-                <td className={`whitespace-nowrap border-r border-app-border-soft px-2 text-center ${severityTone[risk.severity] ?? ''}`}>
+                <td className={`whitespace-nowrap border-r border-app-border-soft px-2 ${severityTone[risk.severity] ?? ''}`}>
                   {risk.severity}
                 </td>
-                <td className={`border-r border-app-border-soft px-5 text-center ${statusTone[risk.status]}`}>{risk.status}</td>
+                <td className={`border-r border-app-border-soft px-5 ${statusTone[risk.status]}`}>{risk.status}</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-3">{formatDateTime(risk.detectedAt)}</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-3">{formatDateTime(risk.resolvedAt)}</td>
                 <td className="border-r border-app-border-soft px-3">{risk.videos}개</td>

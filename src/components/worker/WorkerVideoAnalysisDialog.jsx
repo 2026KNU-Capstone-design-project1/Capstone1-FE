@@ -3,15 +3,18 @@ import { getCurrentLoginId, getUserRole } from '../../api/auth';
 import { resolveReportImageUrl } from '../../api/reports';
 import { assignRiskManager, getManagers } from '../../api/risks';
 import { getBoundingBoxStyle } from '../../utils/boundingBox';
+import { getRiskLevelDisplay } from '../../utils/riskLevel';
 import { ANALYSIS_TIMEOUT_MS } from '../../utils/videoAnalysis';
 import AppIcon from '../AppIcon';
+import RiskReviewBadge from '../risks/RiskReviewBadge';
 
+const UNKNOWN_LEVEL = { label: '위험도 미확정', style: 'bg-[#e9eef1] text-[#4f606c]' };
 const RISK_LEVELS = {
   HIGH: { label: '고위험', style: 'bg-[#ffe1df] text-[#9f2625]' },
   MEDIUM: { label: '중위험', style: 'bg-[#fff1cf] text-[#825205]' },
   LOW: { label: '저위험', style: 'bg-[#e4f4eb] text-[#236649]' },
+  UNDETERMINED: UNKNOWN_LEVEL,
 };
-const UNKNOWN_LEVEL = { label: '위험도 미확정', style: 'bg-[#e9eef1] text-[#4f606c]' };
 
 function estimatedProgress(startedAt) {
   return Math.min(97, Math.max(0, Math.floor(((performance.now() - startedAt) / ANALYSIS_TIMEOUT_MS) * 97)));
@@ -97,19 +100,25 @@ function RiskThumbnail({ imageUrl, bbox, hazard }) {
 }
 
 function RiskResult({ risk, assignment, onAssign }) {
-  const level = RISK_LEVELS[risk.riskLevel] ?? UNKNOWN_LEVEL;
-  const high = risk.riskLevel === 'HIGH';
+  const { level, needsReview } = getRiskLevelDisplay(risk);
+  const severity = level?.trim().toUpperCase();
+  const levelMeta = RISK_LEVELS[severity];
   const canAssign = getUserRole() === 'SITE_MANAGER';
   const assigned = assignment?.status === 'assigned';
   const saving = assignment?.status === 'saving';
 
   return (
-    <article aria-labelledby="video-analysis-title" className={`mt-4 min-w-0 rounded-[22px] border p-4 ${high ? 'border-[#f4c5c1] bg-[#fff3f1]' : 'border-[#e0e7eb] bg-[#f7f9fa]'}`}>
-      <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-extrabold ${level.style}`}>{level.label}</span>
+    <article aria-labelledby="video-analysis-title" className={`mt-4 min-w-0 rounded-[22px] border p-4 ${severity === 'HIGH' ? 'border-[#f4c5c1] bg-[#fff3f1]' : 'border-[#e0e7eb] bg-[#f7f9fa]'}`}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-extrabold ${levelMeta?.style ?? UNKNOWN_LEVEL.style}`}>
+          {levelMeta?.label ?? (severity ? level : UNKNOWN_LEVEL.label)}
+        </span>
+        {needsReview && <RiskReviewBadge />}
+      </div>
       <h2 id="video-analysis-title" tabIndex={-1} className="mt-2 text-xl leading-snug font-black break-words">{risk.hazard || '위험 요소 감지'}</h2>
       {risk.riskType && <p className="mt-1 text-sm font-semibold break-words text-[#586975]">{risk.riskType}</p>}
 
-      {high && (
+      {risk.riskLevel === 'HIGH' && (
         <p className="mt-3 flex gap-2 rounded-xl bg-[#ffe6e3] px-3 py-2.5 text-sm leading-5 font-bold text-[#962628]">
           <AppIcon name="warning" className="size-5 shrink-0" />
           작업을 멈추고 안전한 장소로 이동해 주세요.

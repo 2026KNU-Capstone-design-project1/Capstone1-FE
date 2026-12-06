@@ -5,6 +5,7 @@ import { dashboardMock } from '../../data/dashboardMock';
 import { formatDateTime } from '../../utils/dateTime';
 import AppIcon from '../AppIcon';
 import ManagerAssignmentModal from './ManagerAssignmentModal';
+import RiskReviewBadge from './RiskReviewBadge';
 
 const severityTone = {
   HIGH: 'text-app-danger',
@@ -151,7 +152,10 @@ export default function RiskDetailModal({ risk, detailError = '', isDetailLoadin
 
           <div className="mt-3 flex flex-wrap items-center gap-y-2 text-[15px]">
             <p className="pr-7 text-app-muted">위험 유형: <strong className="ml-3 font-semibold text-app-text">{risk.type ?? getRiskType(risk.content)}</strong></p>
-            <p className="border-l border-app-border px-7 text-app-muted">위험 등급: <strong className={`ml-3 font-bold ${severityTone[risk.severity]}`}>{risk.severity}</strong></p>
+            <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 border-l border-app-border px-7 text-app-muted">
+              위험 등급: <strong className={`font-bold ${severityTone[risk.severity] ?? ''}`}>{risk.severity}</strong>
+              {risk.needsReview && <RiskReviewBadge />}
+            </p>
             <p className="border-l border-app-border pl-7 text-app-muted">처리 상태: <strong className={`ml-3 font-bold ${statusTone[currentStatus]}`}>{currentStatus}</strong></p>
           </div>
 

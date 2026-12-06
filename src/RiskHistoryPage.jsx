@@ -5,16 +5,16 @@ import { formatDateTime, toTimestamp } from './utils/dateTime';
 
 const PAGE_SIZE = 8;
 
-const STATUS_TONE = {
-  미처리: 'border-app-high-border bg-app-high-bg text-app-high-text',
-  처리중: 'border-app-medium-border bg-app-warning-soft text-app-medium-text',
-  해결완료: 'border-app-success bg-app-success-soft text-app-success',
-};
-
 const EVENT_TONE = {
   default: 'border-app-border-strong bg-app-chip text-app-text-soft',
-  warning: 'border-app-medium-border bg-app-warning-soft text-app-medium-text',
-  success: 'border-app-success bg-app-success-soft text-app-success',
+  warning: 'border-app-medium-border bg-app-warning-soft text-app-medium-text dark:border-app-badge-warning-border dark:bg-app-badge-warning-bg dark:text-app-badge-warning-text',
+  success: 'border-app-success bg-app-success-soft text-app-success dark:border-app-badge-success-border dark:bg-app-badge-success-bg dark:text-app-badge-success-text',
+};
+
+const STATUS_TONE = {
+  미처리: 'border-app-high-border bg-app-high-bg text-app-high-text',
+  처리중: EVENT_TONE.warning,
+  해결완료: EVENT_TONE.success,
 };
 
 function displayDate(value) {

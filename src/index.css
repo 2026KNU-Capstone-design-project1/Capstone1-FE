@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --color-app-background: #071823;
@@ -29,9 +31,9 @@
   --color-app-info: #4ba3f5;
   --color-app-danger-soft: #30212d;
   --color-app-accent-text: #071823;
-  --color-app-high-bg: #9f2525;
+  --color-app-high-bg: ;
   --color-app-high-border: #9e3030;
-  --color-app-high-text: #ffffff;
+  --color-app-high-text: #901212FF;
   --color-app-medium-bg: #71460b;
   --color-app-medium-border: #996210;
   --color-app-medium-text: #ffd58a;
@@ -40,6 +42,15 @@
   --color-app-low-text: #d8e985;
   --color-app-success-soft: #123f35;
   --color-app-warning-soft: #4a301b;
+  --color-app-badge-warning-bg: ;
+  --color-app-badge-warning-border: #8B671BFF;
+  --color-app-badge-warning-text: #AB7B14FF;
+  --color-app-badge-low-bg: ;
+  --color-app-badge-low-border: #17643DFF;
+  --color-app-badge-low-text: #147B47FF;
+  --color-app-badge-success-bg: #2e5547;
+  --color-app-badge-success-border: #46705e;
+  --color-app-badge-success-text: #c9e5d6;
   --color-app-ai-start: #0a2130;
   --color-app-ai-end: #081c28;
   --color-history-dot-glow: rgba(36, 41, 97, .3);

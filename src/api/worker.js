@@ -3,15 +3,15 @@ import { authorizedRequest } from './auth';
 const STATUS_LABELS = {
   OPEN: '미처리',
   IN_PROGRESS: '처리 중',
-  RESOLVED: '완료',
 };
 
 function toCount(value) {
   return Number.isFinite(Number(value)) ? Number(value) : 0;
 }
 
-function toRiskSummary(risk) {
+function toUnresolvedRiskSummary(risk) {
   if (!risk || typeof risk !== 'object' || Array.isArray(risk)) return null;
+  if (risk.status === 'RESOLVED') return null;
 
   const location = [risk.zoneName, risk.facilityName]
     .filter(value => typeof value === 'string' && value.trim())
@@ -52,8 +52,8 @@ export async function getWorkerHome(options = {}) {
     openedCount: toCount(response.openedCount),
     inProgressCount: toCount(response.inProgressCount),
     completedCount: toCount(response.completedCount),
-    mostPriorRisk: toRiskSummary(response.mostPriorRisk),
-    risks: response.risks.map(toRiskSummary).filter(Boolean),
+    mostPriorRisk: toUnresolvedRiskSummary(response.mostPriorRisk),
+    risks: response.risks.map(toUnresolvedRiskSummary).filter(Boolean),
     userName: typeof response.userName === 'string' ? response.userName.trim() : '',
   };
 }
@@ -65,7 +65,7 @@ export async function getWorkerRisks(options = {}) {
     throw new Error('담당 위험 목록 응답 형식이 올바르지 않습니다.');
   }
 
-  return response.map(toRiskSummary).filter(Boolean);
+  return response.map(toUnresolvedRiskSummary).filter(Boolean);
 }
 
 export function updateRiskStatus(riskId, status) {

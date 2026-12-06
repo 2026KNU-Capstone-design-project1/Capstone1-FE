@@ -233,13 +233,23 @@ export default function RiskManagementPage() {
       <div className="overflow-x-auto rounded-t-xl border border-app-border border-b-0">
         <table className="w-full min-w-[1220px] table-fixed border-collapse text-left text-[16px]">
           <colgroup>
-            <col className="w-[8%]" /><col className="w-[18%]" /><col className="w-[13.5%]" /><col className="w-[8.5%]" /><col className="w-[8.5%]" />
-            <col className="w-[12.5%]" /><col className="w-[12.5%]" /><col className="w-[8.5%]" /><col className="w-[9.5%]" />
+            <col className="w-[8%]" /><col className="w-[18%]" /><col className="w-[12%]" /><col className="w-[12.5%]" /><col className="w-[8.5%]" />
+            <col className="w-[12.5%]" /><col className="w-[12.5%]" /><col className="w-[7.5%]" /><col className="w-[8%]" />
           </colgroup>
           <thead className="bg-app-table-head text-app-text-soft">
             <tr className="h-[51px]">
-              {['ID', '위험 내용', '위치', '위험 등급', '처리 상태', '발견일시', '해결일시', '관련 영상', '담당자'].map(label => (
-                <th key={label} className="border-r border-app-border-soft px-5 font-medium last:border-r-0">{label}</th>
+              {[
+                ['ID', 'px-5'],
+                ['위험 내용', 'px-5'],
+                ['위치', 'px-3'],
+                ['위험 등급', 'px-2 text-center'],
+                ['처리 상태', 'px-5'],
+                ['발견일시', 'px-5'],
+                ['해결일시', 'px-5'],
+                ['관련 영상', 'px-3'],
+                ['담당자', 'px-3'],
+              ].map(([label, layout]) => (
+                <th key={label} className={`border-r border-app-border-soft font-medium last:border-r-0 ${layout}`}>{label}</th>
               ))}
             </tr>
           </thead>
@@ -261,13 +271,15 @@ export default function RiskManagementPage() {
               >
                 <td className="border-r border-app-border-soft px-5 text-app-text-soft">{risk.displayCode}</td>
                 <td className="truncate border-r border-app-border-soft px-5 font-medium text-app-text">{risk.content}</td>
-                <td className="truncate border-r border-app-border-soft px-5">{risk.location}</td>
-                <td className={`border-r border-app-border-soft px-5 text-center ${severityTone[risk.severity]}`}>{risk.severity}</td>
+                <td className="truncate border-r border-app-border-soft px-3">{risk.location}</td>
+                <td className={`whitespace-nowrap border-r border-app-border-soft px-2 text-center ${severityTone[risk.severity] ?? ''}`}>
+                  {risk.severity}
+                </td>
                 <td className={`border-r border-app-border-soft px-5 text-center ${statusTone[risk.status]}`}>{risk.status}</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-3">{formatDateTime(risk.detectedAt)}</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-3">{formatDateTime(risk.resolvedAt)}</td>
-                <td className="border-r border-app-border-soft px-5">{risk.videos}개</td>
-                <td className="px-5">{risk.assignee}</td>
+                <td className="border-r border-app-border-soft px-3">{risk.videos}개</td>
+                <td className="px-3">{risk.assignee}</td>
               </tr>
             ))}
             {!isLoading && pageRisks.length === 0 && (

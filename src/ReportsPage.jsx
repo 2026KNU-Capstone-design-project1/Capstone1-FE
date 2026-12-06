@@ -453,7 +453,7 @@ export default function ReportsPage() {
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-app-border">
-        <table className="w-full min-w-[1080px] table-fixed border-collapse text-left text-[15px]">
+        <table className="w-full min-w-[1080px] table-fixed border-collapse text-center text-[15px]">
           {activeCategory === 'summary' ? (
             <colgroup>
               <col className="w-[31%]" /><col className="w-[10%]" /><col className="w-[18%]" /><col className="w-[9%]" /><col className="w-[15%]" /><col className="w-[11%]" /><col className="w-[11%]" />
@@ -477,7 +477,7 @@ export default function ReportsPage() {
                 <td className="truncate border-r border-app-border-soft px-5 font-medium text-app-text" title={report.name}>{report.name}</td>
                 <td className="border-r border-app-border-soft px-5"><span className={`inline-flex min-w-[62px] justify-center rounded-md px-3 py-1.5 font-bold ${TYPE_META[report.type].tone}`}>{TYPE_META[report.type].label}</span></td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-5">{displayDate(report.analysisStart)} ~ {displayDate(report.analysisEnd)}</td>
-                <td className="border-r border-app-border-soft px-5 text-center">{report.riskCount}건</td>
+                <td className="border-r border-app-border-soft px-5">{report.riskCount}건</td>
                 <td className="whitespace-nowrap border-r border-app-border-soft px-5">{formatDateTime(report.createdAt)}</td>
                 <td className="border-r border-app-border-soft px-5 font-semibold text-app-success">{report.status}</td>
                 <td className="px-4">{renderManagement(report, index, report.name)}</td>
@@ -487,7 +487,7 @@ export default function ReportsPage() {
                 <td className="border-r border-app-border-soft px-5"><div className="truncate font-medium text-app-text" title={risk.riskContent}>{risk.riskContent}</div><div className="mt-0.5 text-xs text-app-muted">{risk.id}</div></td>
                 <td className="truncate border-r border-app-border-soft px-5" title={risk.location}>{risk.location}</td>
                 <td className="truncate border-r border-app-border-soft px-5" title={risk.riskType}>{risk.riskType}</td>
-                <td className="border-r border-app-border-soft px-2 text-center">
+                <td className="border-r border-app-border-soft px-2">
                   <span className={`inline-block max-w-full min-w-[78px] rounded-md border px-2 py-1.5 text-[13px] font-bold wrap-anywhere ${RISK_LEVEL_META[risk.riskLevel] ?? 'border-app-border text-app-text-soft'}`}>
                     {risk.riskLevel}
                   </span>
